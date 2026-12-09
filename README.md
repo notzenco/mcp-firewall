@@ -16,12 +16,27 @@ you when they are used; `mcp-firewall` watches the traffic itself.
 
 ## Install
 
+From crates.io, with Rust 1.89 or newer:
+
+```sh
+cargo install --locked mcp-firewall
+```
+
+Or download a prebuilt binary for macOS, Linux or Windows from the
+[releases page](https://github.com/notzenco/mcp-firewall/releases), check it
+against the `.sha256` file beside it, and put `mcp-firewall` on your `PATH`.
+
+To build from a checkout:
+
 ```sh
 cargo install --locked --path .
 ```
 
-The binary is called `mcp-firewall`. It runs on macOS and Linux and needs no
-network access.
+The binary is called `mcp-firewall` and needs no network access. It is
+developed and tested on macOS and Linux. The Windows build works with two
+differences: the `ask` mode has no terminal to ask on, so it refuses the call,
+and a server started through a script needs its full name, for example
+`npx.cmd` rather than `npx`.
 
 ## Quick start
 
@@ -161,6 +176,10 @@ expected_sha256 = "…"
 # Refuse a tool list whose digest does not match.
 enforce = false
 ```
+
+To pin a server's tools, run one session through the firewall and copy the
+`tools_sha256` value from `state.json`, which the `tool_list` event in the
+audit log also records as `sha256`.
 
 The modes:
 
