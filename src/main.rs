@@ -14,9 +14,23 @@ use mcp_firewall::state::PinState;
 /// The default audit log, next to where the proxy is started.
 const DEFAULT_AUDIT_LOG: &str = "mcp-firewall-audit.jsonl";
 
+const EXAMPLES: &str = "\
+Examples:
+  mcp-firewall check-policy --policy policy.toml
+  mcp-firewall run --policy policy.toml -- npx -y @modelcontextprotocol/server-filesystem .
+  mcp-firewall audit --fail-on warning";
+
+const RUN_EXAMPLES: &str = "\
+Examples:
+  mcp-firewall run --policy policy.toml -- npx -y @modelcontextprotocol/server-filesystem .
+  mcp-firewall run --policy /abs/policy.toml --audit /abs/audit.jsonl --label fs -- my-server --flag
+
+The proxy speaks MCP over its own stdin and stdout, so it is meant to be launched by an
+MCP client in place of the server.";
+
 /// A security proxy for MCP traffic.
 #[derive(Debug, Parser)]
-#[command(name = "mcp-firewall", version, about, long_about = None)]
+#[command(name = "mcp-firewall", version, about, long_about = None, after_help = EXAMPLES)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -25,6 +39,7 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// Run the proxy in front of an MCP server.
+    #[command(after_help = RUN_EXAMPLES)]
     Run(RunArgs),
     /// Summarise an audit log.
     Audit(AuditArgs),
@@ -187,20 +202,15 @@ fn check_policy(args: CheckPolicyArgs) -> ExitCode {
     match CompiledPolicy::load(&args.policy) {
         Ok(policy) => {
             println!("{}: ok", args.policy.display());
-            println!("  version         {}", policy.version);
-            println!("  default mode    {}", policy.defaults.mode.as_str());
+            let on_off = |flag: bool| if flag { "on" } else { "off" };
+            println!("  version            {}", policy.version);
+            println!("  default mode       {}", policy.defaults.mode.as_str());
+            println!("  builtin redaction  {}", on_off(policy.redact.builtin));
             println!(
-                "  builtin redaction {}",
-                if policy.redact.builtin { "on" } else { "off" }
+                "  forward results    {}",
+                on_off(policy.redact.forward_results)
             );
-            println!(
-                "  forward results {}",
-                if policy.redact.forward_results {
-                    "on"
-                } else {
-                    "off"
-                }
-            );
+            println!("  enforce pin        {}", on_off(policy.pin.enforce));
             ExitCode::SUCCESS
         }
         Err(error) => {
