@@ -9,6 +9,7 @@ repository = "https://github.com/notzenco/mcp-firewall"
 readme = "README.md"
 keywords = ["mcp", "security", "proxy", "ai-agents", "policy"]
 categories = ["command-line-utilities", "development-tools"]
+exclude = ["/.github/"]
 
 [dependencies]
 anyhow = "1.0.104"
