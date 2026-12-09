@@ -4,7 +4,7 @@
 //! example in this package, spoken to over the proxy's own standard streams.
 
 use std::io::{BufRead, BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
@@ -14,16 +14,18 @@ const FIREWALL: &str = env!("CARGO_BIN_EXE_mcp-firewall");
 
 /// Where the fake server example was built.
 fn fake_server() -> PathBuf {
-    // The example is built next to the test binary's directory.
-    let test_binary = std::env::current_exe().expect("the test binary has a path");
-    let debug = test_binary
+    // Cargo puts examples beside the binaries it builds. The test binary
+    // itself can live elsewhere (newer Cargo keeps it in the build
+    // directory), so the path is taken from the firewall binary instead.
+    let artifacts = Path::new(FIREWALL)
         .parent()
-        .and_then(|deps| deps.parent())
-        .expect("the test binary is in a target directory");
-    let path = debug.join("examples").join("fake_mcp_server");
+        .expect("the firewall binary is in a target directory");
+    let path = artifacts
+        .join("examples")
+        .join(format!("fake_mcp_server{}", std::env::consts::EXE_SUFFIX));
     assert!(
         path.exists(),
-        "the fake server example was not built at {}",
+        "the fake server example was not built at {}; run the whole suite with `cargo test`",
         path.display()
     );
     path
