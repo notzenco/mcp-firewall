@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  # Re-check the archives of a release that is already published.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to download and run, for example v0.1.0
+        required: true
 
 permissions:
   contents: read
@@ -15,6 +21,7 @@ env:
 jobs:
   verify:
     name: Verify the tag
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -141,6 +148,7 @@ jobs:
   smoke-download:
     name: Download and run on ${{ matrix.os }}
     needs: publish
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -163,17 +171,19 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          package="$BIN-$GITHUB_REF_NAME-${{ matrix.target }}"
+          package="$BIN-$TAG-${{ matrix.target }}"
           asset="$package.${{ matrix.archive }}"
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p "$asset" -p "$asset.sha256"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$asset" -p "$asset.sha256"
           if command -v sha256sum >/dev/null; then
             sha256sum -c "$asset.sha256"
           else
             shasum -a 256 -c "$asset.sha256"
           fi
           if [ "${{ matrix.archive }}" = zip ]; then
-            unzip -q "$asset"
+            # Windows runners have no unzip; PowerShell expands the archive.
+            pwsh -NoProfile -Command "Expand-Archive -Path '$asset' -DestinationPath ."
             binary="$package/$BIN.exe"
           else
             tar -xzf "$asset"
