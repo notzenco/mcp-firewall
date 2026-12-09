@@ -283,6 +283,14 @@ The integration tests drive the real binary against a small MCP server that
 lives in this package as an example, over the proxy's own standard streams.
 Nothing in the test suite touches the network.
 
+### Releasing
+
+Set the new version in `Cargo.toml`, add a section for it to
+[CHANGELOG.md](CHANGELOG.md), and push a `vX.Y.Z` tag from `main`. The
+Release workflow builds the binaries, publishes the GitHub release with
+the changelog section as its notes, and publishes the crate to crates.io
+through trusted publishing, so no registry token is stored anywhere.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
