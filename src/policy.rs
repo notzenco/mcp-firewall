@@ -28,6 +28,12 @@ pub enum PolicyError {
     },
     #[error("invalid policy: {0}")]
     Invalid(String),
+    #[error("{path}: {source}")]
+    File {
+        path: String,
+        #[source]
+        source: Box<PolicyError>,
+    },
 }
 
 /// What the policy does with a tool call.
@@ -322,7 +328,10 @@ impl CompiledPolicy {
             path: path.display().to_string(),
             source,
         })?;
-        Self::parse(&text)
+        Self::parse(&text).map_err(|source| PolicyError::File {
+            path: path.display().to_string(),
+            source: Box::new(source),
+        })
     }
 
     /// Compiles an already parsed policy.
@@ -685,6 +694,24 @@ mod tests {
     fn an_unknown_key_is_refused() {
         let err = CompiledPolicy::parse("[policy]\nversion = 1\nmdoe = \"allow\"\n").unwrap_err();
         assert!(matches!(err, PolicyError::Parse { .. }));
+    }
+
+    #[test]
+    fn a_policy_file_that_does_not_parse_is_named_in_the_error() {
+        let dir = tempfile::tempdir().expect("temporary directory");
+        let path = dir.path().join("broken-policy.toml");
+        std::fs::write(&path, "[policy]\nversion = 1\nmdoe = \"allow\"\n").expect("write");
+        let message = CompiledPolicy::load(&path).unwrap_err().to_string();
+        assert!(message.contains("broken-policy.toml"), "{message}");
+    }
+
+    #[test]
+    fn an_invalid_policy_file_is_named_in_the_error() {
+        let dir = tempfile::tempdir().expect("temporary directory");
+        let path = dir.path().join("future-policy.toml");
+        std::fs::write(&path, "[policy]\nversion = 2\n").expect("write");
+        let message = CompiledPolicy::load(&path).unwrap_err().to_string();
+        assert!(message.contains("future-policy.toml"), "{message}");
     }
 
     #[test]
